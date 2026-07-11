@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Scorekeeping for the card game Golf — 9 hands, 2 to 8 players, pass the tablet around the table." />
+  <title>Kendal's Golf Cards Scoring</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1B4332" />
+
+  <!-- iOS add-to-home-screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Golf Scoring" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <button id="headerHome" class="header-home" type="button" aria-label="Home">
+      <span class="flag" aria-hidden="true">⛳</span>
+      <span class="app-title">Kendal's Golf Cards Scoring</span>
+    </button>
+  </header>
+
+  <main id="app" class="app-main"></main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
