@@ -1,5 +1,16 @@
-/* Service worker — caches the app shell for full offline use. */
-var CACHE = "kendals-golf-v1";
+/* Service worker — caches the app shell for full offline use.
+ *
+ * IMPORTANT: bump VERSION on every published Release. It does two things:
+ *   1. Changes this file's bytes, so the browser detects an updated service
+ *      worker and re-installs it (otherwise a byte-identical sw.js is never
+ *      reinstalled and the old shell can be served indefinitely).
+ *   2. Names a fresh cache bucket, so `activate` evicts the previous version's
+ *      cache instead of serving a stale bundle forever.
+ * Keep this in step with the Git release tag (e.g. v1.2.0 -> "1.2.0"); it can
+ * also be injected by the deploy workflow if you'd rather not touch it by hand.
+ */
+var VERSION = "1.0.0";
+var CACHE = "kendals-golf-v" + VERSION;
 var ASSETS = [
   "./",
   "./index.html",

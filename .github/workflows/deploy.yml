@@ -20,6 +20,15 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    # Supply-chain note: the steps below use first-party actions/* pinned to
+    # major tags. This job holds the Pages deploy token (pages: write +
+    # id-token: write), so for a stricter posture pin each to a full commit SHA
+    # with a trailing version comment, e.g.:
+    #   uses: actions/checkout@<40-char-sha>  # v4
+    # Enable Dependabot (updates: package-ecosystem "github-actions") to keep
+    # pinned SHAs current automatically. Left on major tags here deliberately:
+    # these are official GitHub-maintained actions, and pinning belongs with a
+    # verified SHA rather than an unverified one.
     steps:
       - name: Checkout
         uses: actions/checkout@v4
