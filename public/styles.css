@@ -348,7 +348,7 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
 
 /* ===== Small utilities (kept as classes so a strict CSP style-src can
    forbid inline style attributes) ===== */
-.hidden { display: none !important; }
+.hidden { display: none; }
 .resume-sub { margin-top: 10px; }
 .form-label { font-weight: 600; display: block; margin-bottom: 6px; }
 .quick-add-label { margin: 10px 0 4px; }
