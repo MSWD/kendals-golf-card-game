@@ -87,12 +87,6 @@
     } catch (e) { return iso; }
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
   var app = document.getElementById("app");
 
   var toastTimer = null;
@@ -195,7 +189,6 @@
     opts = opts || {};
     Object.keys(opts).forEach(function (k) {
       if (k === "class") node.className = opts[k];
-      else if (k === "html") node.innerHTML = opts[k];
       else if (k === "text") node.textContent = opts[k];
       else if (k === "onclick") node.addEventListener("click", opts[k]);
       else if (k === "oninput") node.addEventListener("input", opts[k]);
@@ -238,7 +231,7 @@
         type: "button",
         onclick: function () { go(resumeScreenFor(active)); }
       }, ["▶ Resume Round"]));
-      card.appendChild(el("p", { class: "muted center", text: leaderText, style: "margin:10px 0 0;" }));
+      card.appendChild(el("p", { class: "muted center resume-sub", text: leaderText }));
     } else {
       card.appendChild(el("button", {
         class: "btn btn-primary", type: "button",
@@ -293,8 +286,7 @@
 
     groups.forEach(function (g) {
       var card = el("button", {
-        class: "history-summary", type: "button",
-        style: "background:var(--sand);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;",
+        class: "history-summary group-card", type: "button",
         onclick: function () {
           go("setup", { players: g.players.slice(), fromGroup: true });
         }
@@ -380,7 +372,7 @@
 
     // Add new player
     var addCard = el("div", { class: "card" });
-    addCard.appendChild(el("label", { text: "Add a player", style: "font-weight:600;display:block;margin-bottom:6px;" }));
+    addCard.appendChild(el("label", { class: "form-label", text: "Add a player" }));
     var input = el("input", { type: "text", placeholder: "Type a name…",
       maxlength: "40", autocomplete: "off", "aria-label": "New player name" });
     input.addEventListener("keydown", function (e) {
@@ -397,7 +389,7 @@
     // Roster quick-pick
     var roster = getRoster();
     if (roster.length) {
-      addCard.appendChild(el("p", { class: "muted", text: "Quick add:", style: "margin:10px 0 4px;" }));
+      addCard.appendChild(el("p", { class: "muted quick-add-label", text: "Quick add:" }));
       var chips = el("div", { class: "roster-chips" });
       roster.forEach(function (name) {
         var already = setupState.players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); });
@@ -541,8 +533,10 @@
     // Header: hole number + dealer
     wrap.appendChild(el("div", { class: "hole-header" }, [
       el("span", { class: "hole-title", text: "Hole " + round.currentHole + " of " + HOLES }),
-      el("span", { class: "dealer-line", html: "Dealer: <span class=\"dealer-badge\">" +
-        escapeHtml(round.players[round.dealerIndex]) + "</span>" })
+      el("span", { class: "dealer-line" }, [
+        "Dealer: ",
+        el("span", { class: "dealer-badge", text: round.players[round.dealerIndex] })
+      ])
     ]));
 
     // Score inputs for this hole
@@ -599,8 +593,7 @@
     }
     wrap.appendChild(nav);
     wrap.appendChild(el("p", {
-      id: "navHint", class: "muted center",
-      style: thisHoleComplete ? "display:none;" : "",
+      id: "navHint", class: thisHoleComplete ? "muted center hidden" : "muted center",
       text: "Enter every player’s score to continue."
     }));
 
@@ -610,15 +603,18 @@
     app.appendChild(wrap);
   };
 
+  // Parse a score field to a whole number, or null. Strict on purpose: only an
+  // optional leading minus followed by digits is accepted, so decimals ("2.7")
+  // and exponent notation ("1e3", which <input type=number> otherwise reads as
+  // 1000) are rejected outright rather than silently truncated to a surprising
+  // value. Blank / lone-minus / en-dash all clear the cell.
+  function parseScore(rawValue) {
+    var v = String(rawValue).trim();
+    return /^-?\d+$/.test(v) ? parseInt(v, 10) : null;
+  }
+
   function setScore(round, pIdx, holeIdx, rawValue) {
-    var v = rawValue.trim();
-    var parsed;
-    if (v === "" || v === "-" || v === "–") parsed = null;
-    else {
-      var n = parseInt(v, 10);
-      parsed = isNaN(n) ? null : n;
-    }
-    round.scores[pIdx][holeIdx] = parsed;
+    round.scores[pIdx][holeIdx] = parseScore(rawValue);
     saveActive(round);
     updateScorecardLive(round);
     updateScoringNav(round);
@@ -636,7 +632,7 @@
     var ready = round.currentHole < HOLES ? thisHoleComplete : allHolesEntered(round);
     btn.disabled = !ready;
     var hint = document.getElementById("navHint");
-    if (hint) hint.style.display = thisHoleComplete ? "none" : "";
+    if (hint) hint.classList.toggle("hidden", thisHoleComplete);
   }
 
   function nextHole(round) {
@@ -809,7 +805,10 @@
 
     var names = ev.eligibleNames.join(" & ");
     var card = el("div", { class: "card center" });
-    card.appendChild(el("p", { html: "<strong>" + escapeHtml(names) + "</strong> are tied for the lowest total." }));
+    card.appendChild(el("p", {}, [
+      el("strong", { text: names }),
+      " are tied for the lowest total."
+    ]));
 
     var totals = ev.eligibleNames.map(function (nm) {
       var idx = round.players.indexOf(nm);
@@ -858,8 +857,10 @@
 
     wrap.appendChild(el("div", { class: "hole-header" }, [
       el("span", { class: "hole-title", text: "Tiebreaker Hole " + which + " of " + MAX_TIEBREAKERS }),
-      el("span", { class: "dealer-line", html: "Dealer: <span class=\"dealer-badge\">" +
-        escapeHtml(round.players[round.dealerIndex]) + "</span>" })
+      el("span", { class: "dealer-line" }, [
+        "Dealer: ",
+        el("span", { class: "dealer-badge", text: round.players[round.dealerIndex] })
+      ])
     ]));
     wrap.appendChild(el("p", { class: "muted",
       text: "Only the tied players score this hole. Lowest wins." }));
@@ -902,8 +903,7 @@
     }, ["Score It →"]));
     wrap.appendChild(nav);
     wrap.appendChild(el("p", {
-      id: "navHint", class: "muted center",
-      style: complete ? "display:none;" : "",
+      id: "navHint", class: complete ? "muted center hidden" : "muted center",
       text: "Enter every tied player’s score."
     }));
 
@@ -912,10 +912,7 @@
   }
 
   function setTbScore(round, tb, name, raw) {
-    var v = raw.trim(), parsed;
-    if (v === "" || v === "-" || v === "–") parsed = null;
-    else { var n = parseInt(v, 10); parsed = isNaN(n) ? null : n; }
-    tb.scores[name] = parsed;
+    tb.scores[name] = parseScore(raw);
     saveActive(round);
     var btn = document.getElementById("navForward");
     if (btn) {
@@ -924,7 +921,7 @@
       });
       btn.disabled = !complete;
       var hint = document.getElementById("navHint");
-      if (hint) hint.style.display = complete ? "none" : "";
+      if (hint) hint.classList.toggle("hidden", complete);
     }
   }
 

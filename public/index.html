@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Defense-in-depth: the app is fully same-origin with no inline scripts or
+       inline event handlers, so a strict policy costs nothing and caps the blast
+       radius of any future injection. (A response-header CSP would be stronger,
+       but GitHub Pages can't set headers; frame-ancestors/sandbox are ignored in
+       a meta CSP, so this is not clickjacking protection.) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Scorekeeping for the card game Golf — 9 hands, 2 to 8 players, pass the tablet around the table." />
   <title>Kendal's Golf Cards Scoring</title>

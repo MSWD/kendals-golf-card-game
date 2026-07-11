@@ -346,6 +346,19 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
 .empty-state { text-align: center; padding: 30px 10px; color: #4a5c4d; }
 .empty-state .big { font-size: 2.4rem; }
 
+/* ===== Small utilities (kept as classes so a strict CSP style-src can
+   forbid inline style attributes) ===== */
+.hidden { display: none; }
+.resume-sub { margin-top: 10px; }
+.form-label { font-weight: 600; display: block; margin-bottom: 6px; }
+.quick-add-label { margin: 10px 0 4px; }
+.group-card {
+  background: var(--sand);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+
 .back-link {
   background: none;
   border: none;

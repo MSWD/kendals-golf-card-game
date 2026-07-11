@@ -77,10 +77,15 @@ publish a **GitHub Release**, not on every push to `main`.
 
 1. **One‑time setup:** in the repo, go to **Settings → Pages → Source** and choose
    **"GitHub Actions"** (not "Deploy from a branch").
-2. **To ship a version:** from the repo's **Releases** page, tag and publish a
+2. **Bump the service‑worker version:** edit `VERSION` at the top of
+   `public/sw.js` to match the release tag (e.g. `v1.1.0` → `"1.1.0"`). This
+   forces the browser to install the new service worker and evict the previous
+   offline cache, so returning users aren't served a stale bundle. (If you'd
+   rather not do this by hand, inject the tag into that line from the workflow.)
+3. **To ship a version:** from the repo's **Releases** page, tag and publish a
    release (e.g. `v1.0.0`, then `v1.1.0`, …). Publishing fires
    `.github/workflows/deploy.yml`, which uploads `public/` to GitHub Pages.
-3. **Manual re‑deploy:** the workflow also supports **"Run workflow"**
+4. **Manual re‑deploy:** the workflow also supports **"Run workflow"**
    (`workflow_dispatch`) if you need to redeploy without cutting a new release.
 
 Pushes to `main` on their own do **not** deploy.
