@@ -375,10 +375,10 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
 
 .app-footer {
   text-align: center;
-  color: #6f8072;
-  font-size: 0.8rem;
   padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
 }
+.footer-credit { color: #4a5c4d; font-size: 0.82rem; font-weight: 600; }
+.footer-meta { margin-top: 2px; color: #7a8a7c; font-size: 0.74rem; }
 
 /* ===== Backup / Restore ===== */
 .checkbox-row {
