@@ -1,4 +1,4 @@
-# Kendal's Golf Cards Scoring
+# Kendal's Golf, the Card Game Scoring
 
 A tiny, installable **Progressive Web App** for keeping score at the card game
 **Golf** (the 9‑hand variant). Built for a table where one shared tablet or phone
