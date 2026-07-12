@@ -373,6 +373,13 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
 
 .section-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
+.app-footer {
+  text-align: center;
+  color: #6f8072;
+  font-size: 0.8rem;
+  padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+
 /* ===== Backup / Restore ===== */
 .checkbox-row {
   display: flex;
