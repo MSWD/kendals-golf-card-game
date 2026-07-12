@@ -1535,6 +1535,32 @@
     go("home");
   });
 
+  /* ---------------- footer / release version ---------------- */
+  // The version lives only in sw.js; the footer asks the active service worker
+  // for it so there's a single source of truth (no duplicated number).
+  function initFooter() {
+    var footer = document.getElementById("appFooter");
+    if (!footer) return;
+    footer.textContent = "";
+    footer.appendChild(el("div", { class: "footer-credit",
+      text: "© 2026 MSWD — Montgomery’s Software & Web Development" }));
+    var vspan = el("span", { id: "footerVersion" });
+    footer.appendChild(el("div", { class: "footer-meta" }, [
+      "Golf, the Card Game Scoring · Built with Claude (AI-assisted) · ",
+      vspan
+    ]));
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then(function (reg) {
+      var sw = reg.active;
+      if (!sw) return;
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function (e) {
+        if (e.data && e.data.version) vspan.textContent = "v" + e.data.version;
+      };
+      sw.postMessage({ type: "getVersion" }, [ch.port2]);
+    }).catch(function () {});
+  }
+
   /* ---------------- boot ---------------- */
   function boot() {
     var active = getActive();
@@ -1544,6 +1570,7 @@
     } else {
       go("home");
     }
+    initFooter();
   }
 
   // Register service worker.

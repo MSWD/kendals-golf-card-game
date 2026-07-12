@@ -9,7 +9,7 @@
  * Keep this in step with the Git release tag (e.g. v1.2.0 -> "1.2.0"); it can
  * also be injected by the deploy workflow if you'd rather not touch it by hand.
  */
-var VERSION = "1.1.0";
+var VERSION = "1.2.1";
 var CACHE = "kendals-golf-v" + VERSION;
 var ASSETS = [
   "./",
@@ -39,6 +39,13 @@ self.addEventListener("activate", function (event) {
       }));
     }).then(function () { return self.clients.claim(); })
   );
+});
+
+// Report the running version to the page (single source of truth for the footer).
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "getVersion" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: VERSION });
+  }
 });
 
 // Cache-first for app-shell assets, with a network fallback that also

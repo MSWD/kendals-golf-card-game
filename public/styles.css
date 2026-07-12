@@ -49,7 +49,7 @@ html, body {
   width: 100%;
   text-align: left;
 }
-.header-home .flag { font-size: 1.5rem; line-height: 1; }
+.header-home .header-cards { height: 32px; width: auto; flex: none; overflow: visible; }
 .app-title { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
 
 .app-main {
@@ -372,6 +372,13 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
 }
 
 .section-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+.app-footer {
+  text-align: center;
+  padding: 6px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+.footer-credit { color: #4a5c4d; font-size: 0.82rem; font-weight: 600; }
+.footer-meta { margin-top: 2px; color: #7a8a7c; font-size: 0.74rem; }
 
 /* ===== Backup / Restore ===== */
 .checkbox-row {

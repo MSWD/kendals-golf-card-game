@@ -69,15 +69,20 @@ public/                 ← everything that gets published (deployed as‑is)
   manifest.json
   icons/                ← generated PWA icons (192, 512, maskable, apple‑touch)
   CNAME                 ← (add once, holds the custom domain — see below)
-scripts/gen-icons.js    ← regenerates the icons (no dependencies; run with node)
+scripts/gen-icons.js    ← regenerates the PWA icons from an SVG (needs Playwright)
 prompts/                ← test-scenarios.md: catalog of verified behaviors (see Testing)
 .github/workflows/deploy.yml
 ```
 
-Regenerate the icons anytime with:
+The app mark is two playing cards — **King of Hearts + Ace of Clubs**, each with a
+golf flag on a putting green — shown inline in the header and rendered to the PWA
+icon PNGs. Regenerate the icons from the SVG source in `scripts/gen-icons.js` with
+Playwright's Chromium (dev‑only tooling, not an app dependency):
 
 ```sh
+npm i -D playwright && npx playwright install chromium
 node scripts/gen-icons.js
+# or, if Chromium is elsewhere: PW_CHROMIUM=/path/to/chrome node scripts/gen-icons.js
 ```
 
 ## Running locally

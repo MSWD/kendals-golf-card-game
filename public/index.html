@@ -10,6 +10,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Scorekeeping for the card game Golf — 9 hands, 2 to 8 players, pass the tablet around the table." />
+  <meta name="author" content="MSWD — Montgomery's Software & Web Development" />
+  <meta name="generator" content="Claude (Anthropic) — AI-assisted" />
   <title>Kendal's Golf, the Card Game Scoring App</title>
 
   <link rel="manifest" href="manifest.json" />
@@ -28,12 +30,41 @@
 <body>
   <header class="app-header">
     <button id="headerHome" class="header-home" type="button" aria-label="Home">
-      <span class="flag" aria-hidden="true">⛳</span>
+      <svg class="header-cards" viewBox="88 104 344 312" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21.35 C12 21.35 3 14.6 3 8.8 A4.7 4.7 0 0 1 12 6.3 A4.7 4.7 0 0 1 21 8.8 C21 14.6 12 21.35 12 21.35 Z"/></symbol>
+          <symbol id="club" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.7"/><circle cx="7.7" cy="13.4" r="3.7"/><circle cx="16.3" cy="13.4" r="3.7"/><path d="M12 11.5 C12 15.5 11.2 18.8 9.2 21.2 H14.8 C12.8 18.8 12 15.5 12 11.5 Z"/></symbol>
+          <symbol id="green" viewBox="0 0 100 100">
+            <ellipse cx="50" cy="74" rx="42" ry="15" fill="#5f8f56"/>
+            <ellipse cx="57" cy="72" rx="5.4" ry="2.5" fill="#16241a"/>
+            <rect x="55" y="24" width="3" height="49" rx="1.5" fill="#22322b"/>
+            <path d="M58 25 L86 33 L58 41 Z" fill="#cf2e2e"/>
+            <circle cx="36" cy="77" r="4" fill="#ffffff" stroke="#cbbf9f" stroke-width="0.8"/>
+          </symbol>
+          <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1c2b1f" flood-opacity="0.28"/></filter>
+        </defs>
+        <g transform="translate(196 268) rotate(-11)" filter="url(#sh)">
+          <rect x="-95" y="-135" width="190" height="270" rx="18" fill="#faf7f0" stroke="#c9b997" stroke-width="3"/>
+          <text x="-72" y="-92" font-family="Georgia,serif" font-size="50" font-weight="700" fill="#cf2e2e" text-anchor="middle">K</text>
+          <use href="#heart" x="-86" y="-80" width="28" height="28" fill="#cf2e2e"/>
+          <use href="#green" x="-58" y="-58" width="116" height="116"/>
+          <g transform="rotate(180)"><text x="-72" y="-92" font-family="Georgia,serif" font-size="50" font-weight="700" fill="#cf2e2e" text-anchor="middle">K</text><use href="#heart" x="-86" y="-80" width="28" height="28" fill="#cf2e2e"/></g>
+        </g>
+        <g transform="translate(320 250) rotate(11)" filter="url(#sh)">
+          <rect x="-95" y="-135" width="190" height="270" rx="18" fill="#faf7f0" stroke="#c9b997" stroke-width="3"/>
+          <text x="-72" y="-92" font-family="Georgia,serif" font-size="50" font-weight="700" fill="#1c2b1f" text-anchor="middle">A</text>
+          <use href="#club" x="-86" y="-80" width="28" height="28" fill="#1c2b1f"/>
+          <use href="#green" x="-58" y="-58" width="116" height="116"/>
+          <g transform="rotate(180)"><text x="-72" y="-92" font-family="Georgia,serif" font-size="50" font-weight="700" fill="#1c2b1f" text-anchor="middle">A</text><use href="#club" x="-86" y="-80" width="28" height="28" fill="#1c2b1f"/></g>
+        </g>
+      </svg>
       <span class="app-title">Kendal's Golf, the Card Game Scoring App</span>
     </button>
   </header>
 
   <main id="app" class="app-main"></main>
+
+  <footer id="appFooter" class="app-footer"></footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
