@@ -246,7 +246,9 @@
 
     wrap.appendChild(el("div", { class: "section-links" }, [
       el("button", { class: "btn btn-ghost btn-sm", type: "button",
-        onclick: function () { go("history"); } }, ["📖 History"])
+        onclick: function () { go("history"); } }, ["📖 History"]),
+      el("button", { class: "btn btn-ghost btn-sm", type: "button",
+        onclick: function () { go("data"); } }, ["🗄 Backup / Restore"])
     ]));
 
     app.appendChild(wrap);
@@ -1177,6 +1179,355 @@
     card.appendChild(wrap);
     return card;
   }
+
+  /* ================================================================
+   * Backup / Restore — export & import all data as JSON.
+   * The importer validates every field so hand-edited files can never
+   * feed malformed data into the render paths (which trust the shapes).
+   * ================================================================ */
+  var BUNDLE_APP = "golf-scoring";
+  var BUNDLE_SCHEMA = 1;
+
+  function isInt(v) { return typeof v === "number" && Number.isInteger(v); }
+  function isIntOrNull(v) { return v === null || isInt(v); }
+  function isPlainObject(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+
+  // Shared player-list check: array of 2–8 unique, allowed-character names.
+  function validatePlayers(players) {
+    var errors = [];
+    if (!Array.isArray(players)) return { ok: false, errors: ["players is not an array"] };
+    if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
+      errors.push("player count " + players.length + " outside " + MIN_PLAYERS + "–" + MAX_PLAYERS);
+    }
+    var seen = {};
+    players.forEach(function (n, i) {
+      if (typeof n !== "string" || validateName(n) !== "") {
+        errors.push("invalid name at position " + i);
+      } else {
+        var key = n.toLowerCase();
+        if (seen[key]) errors.push('duplicate name "' + n + '"');
+        seen[key] = true;
+      }
+    });
+    return { ok: errors.length === 0, errors: errors };
+  }
+
+  // Returns "" when ok, else an error string.
+  function validateScores(scores, nPlayers) {
+    if (!Array.isArray(scores) || scores.length !== nPlayers) {
+      return "scores must be an array of " + nPlayers + " rows";
+    }
+    for (var p = 0; p < nPlayers; p++) {
+      var row = scores[p];
+      if (!Array.isArray(row) || row.length !== HOLES) return "scores row " + p + " must have " + HOLES + " values";
+      for (var h = 0; h < HOLES; h++) {
+        if (!isIntOrNull(row[h])) return "scores[" + p + "][" + h + "] is not a whole number or null";
+      }
+    }
+    return "";
+  }
+
+  function validateTiebreakers(tbs, players) {
+    if (tbs === undefined) return "";
+    if (!Array.isArray(tbs) || tbs.length > MAX_TIEBREAKERS) {
+      return "tiebreakerHoles must be an array of at most " + MAX_TIEBREAKERS;
+    }
+    var pset = {};
+    players.forEach(function (n) { pset[n] = true; });
+    for (var i = 0; i < tbs.length; i++) {
+      var tb = tbs[i];
+      if (!isPlainObject(tb) || !Array.isArray(tb.eligiblePlayers) || !isPlainObject(tb.scores)) {
+        return "tiebreaker " + (i + 1) + " is malformed";
+      }
+      for (var j = 0; j < tb.eligiblePlayers.length; j++) {
+        var nm = tb.eligiblePlayers[j];
+        if (!pset[nm]) return "tiebreaker " + (i + 1) + " lists unknown player";
+        if (!isInt(tb.scores[nm])) return "tiebreaker " + (i + 1) + " has an invalid score for " + nm;
+      }
+    }
+    return "";
+  }
+
+  function cloneTiebreakers(tbs) {
+    return tbs.map(function (tb) {
+      return { eligiblePlayers: tb.eligiblePlayers.slice(), scores: JSON.parse(JSON.stringify(tb.scores)) };
+    });
+  }
+
+  // Validate one history entry; on success returns a CLEAN copy with derived
+  // fields (totals, groupKey, groupLabel) recomputed rather than trusted.
+  function validateHistoryEntry(e) {
+    if (!isPlainObject(e)) return { ok: false, error: "not an object" };
+    var pv = validatePlayers(e.players);
+    if (!pv.ok) return { ok: false, error: "players: " + pv.errors.join("; ") };
+    var sErr = validateScores(e.scores, e.players.length);
+    if (sErr) return { ok: false, error: sErr };
+    if (!Array.isArray(e.winners) || e.winners.length === 0) return { ok: false, error: "winners must be a non-empty array" };
+    var pset = {};
+    e.players.forEach(function (n) { pset[n] = true; });
+    for (var w = 0; w < e.winners.length; w++) {
+      if (!pset[e.winners[w]]) return { ok: false, error: 'winner "' + e.winners[w] + '" not among players' };
+    }
+    var tErr = validateTiebreakers(e.tiebreakerHoles, e.players);
+    if (tErr) return { ok: false, error: tErr };
+    if (e.date !== undefined && typeof e.date !== "string") return { ok: false, error: "date must be a string" };
+
+    var ident = groupIdentity(e.players);
+    var clean = {
+      id: (typeof e.id === "string" && e.id) ? e.id : uuid(),
+      date: typeof e.date === "string" ? e.date : new Date().toISOString(),
+      players: e.players.slice(),
+      scores: e.scores.map(function (r) { return r.slice(); }),
+      totals: e.players.map(function (_, i) { return totalOf(e.scores[i]); }),
+      winners: e.winners.slice(),
+      groupKey: ident.groupKey,
+      groupLabel: ident.groupLabel
+    };
+    if (Array.isArray(e.tiebreakerHoles) && e.tiebreakerHoles.length) {
+      clean.tiebreakerHoles = cloneTiebreakers(e.tiebreakerHoles);
+    }
+    return { ok: true, value: clean };
+  }
+
+  function validateRosterData(arr) {
+    if (!Array.isArray(arr)) return { ok: false, errors: ["roster is not an array"] };
+    var valid = [], skipped = [], seen = {};
+    arr.forEach(function (n, i) {
+      if (typeof n !== "string" || validateName(n) !== "") { skipped.push({ index: i, reason: "invalid name" }); return; }
+      var key = n.toLowerCase();
+      if (seen[key]) return; // silent dedupe
+      seen[key] = true;
+      valid.push(n);
+    });
+    return { ok: true, value: valid, skipped: skipped };
+  }
+
+  function validateHistoryData(arr) {
+    if (!Array.isArray(arr)) return { ok: false, errors: ["history is not an array"] };
+    var valid = [], skipped = [];
+    arr.forEach(function (e, i) {
+      var r = validateHistoryEntry(e);
+      if (r.ok) valid.push(r.value);
+      else skipped.push({ index: i, reason: r.error });
+    });
+    return { ok: true, value: valid, skipped: skipped };
+  }
+
+  function validateActiveRoundData(o) {
+    if (!isPlainObject(o)) return { ok: false, error: "not an object" };
+    var pv = validatePlayers(o.players);
+    if (!pv.ok) return { ok: false, error: "players: " + pv.errors.join("; ") };
+    var n = o.players.length;
+    var sErr = validateScores(o.scores, n);
+    if (sErr) return { ok: false, error: sErr };
+    if (!isInt(o.currentHole) || o.currentHole < 1 || o.currentHole > HOLES) return { ok: false, error: "currentHole out of range" };
+    if (!isInt(o.dealerIndex) || o.dealerIndex < 0 || o.dealerIndex >= n) return { ok: false, error: "dealerIndex out of range" };
+    if (typeof o.startedAt !== "string") return { ok: false, error: "startedAt must be a string" };
+    if (!{ scoring: 1, endeval: 1, tiebreaker: 1, resolved: 1 }[o.phase]) return { ok: false, error: "unknown phase" };
+    var tErr = validateTiebreakers(o.tiebreakerHoles, o.players);
+    if (tErr) return { ok: false, error: tErr };
+    if (o.winners !== null && o.winners !== undefined) {
+      if (!Array.isArray(o.winners)) return { ok: false, error: "winners must be null or an array" };
+      var pset = {};
+      o.players.forEach(function (p) { pset[p] = true; });
+      for (var w = 0; w < o.winners.length; w++) {
+        if (!pset[o.winners[w]]) return { ok: false, error: "winner not among players" };
+      }
+    }
+    if (o.historyId !== undefined && typeof o.historyId !== "string") return { ok: false, error: "historyId must be a string" };
+
+    var clean = {
+      players: o.players.slice(),
+      scores: o.scores.map(function (r) { return r.slice(); }),
+      currentHole: o.currentHole,
+      dealerIndex: o.dealerIndex,
+      startedAt: o.startedAt,
+      phase: o.phase,
+      tiebreakerHoles: Array.isArray(o.tiebreakerHoles) ? cloneTiebreakers(o.tiebreakerHoles) : [],
+      winners: (o.winners == null) ? null : o.winners.slice()
+    };
+    if (typeof o.historyId === "string") clean.historyId = o.historyId;
+    return { ok: true, value: clean };
+  }
+
+  function buildBundle(selected) {
+    var datasets = {};
+    if (selected.roster) datasets.roster = getRoster();
+    if (selected.history) datasets.history = getHistory();
+    if (selected.activeRound) { var a = getActive(); if (a) datasets.activeRound = a; }
+    return { app: BUNDLE_APP, schemaVersion: BUNDLE_SCHEMA, exportedAt: new Date().toISOString(), datasets: datasets };
+  }
+
+  function backupFilename() {
+    var d = new Date();
+    function p(x) { return (x < 10 ? "0" : "") + x; }
+    return "golf-scoring-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+      "-" + p(d.getHours()) + p(d.getMinutes()) + ".json";
+  }
+
+  function triggerDownload(filename, text) {
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  SCREENS.data = function () {
+    var wrap = el("div");
+    wrap.appendChild(backLink("Home", function () { go("home"); }));
+    wrap.appendChild(el("h2", { text: "Backup / Restore" }));
+    wrap.appendChild(el("p", { class: "muted",
+      text: "Save your data to a file, or restore it from one. Everything stays on this device." }));
+
+    /* ---- Export ---- */
+    var roster = getRoster(), history = getHistory(), active = getActive();
+    var exportCard = el("div", { class: "card" });
+    exportCard.appendChild(el("h3", { text: "Export" }));
+
+    var boxes = {};
+    function cbRow(key, label, count, enabled) {
+      var input = el("input", { type: "checkbox", id: "cb-" + key });
+      if (enabled) input.checked = true; else input.disabled = true;
+      boxes[key] = input;
+      return el("label", { class: "checkbox-row" + (enabled ? "" : " disabled") }, [
+        input,
+        el("span", {}, [el("strong", { text: label }), " ", el("span", { class: "muted", text: count })])
+      ]);
+    }
+    exportCard.appendChild(cbRow("roster", "Roster", roster.length + (roster.length === 1 ? " name" : " names"), roster.length > 0));
+    exportCard.appendChild(cbRow("history", "History", history.length + (history.length === 1 ? " round" : " rounds"), history.length > 0));
+    exportCard.appendChild(cbRow("activeRound", "Active round", active ? "in progress" : "none", !!active));
+
+    exportCard.appendChild(el("button", { class: "btn btn-primary", type: "button", onclick: function () {
+      var selected = { roster: boxes.roster.checked, history: boxes.history.checked, activeRound: boxes.activeRound.checked };
+      if (!selected.roster && !selected.history && !selected.activeRound) { toast("Pick at least one dataset to export."); return; }
+      triggerDownload(backupFilename(), JSON.stringify(buildBundle(selected), null, 2));
+      toast("Backup file downloaded.");
+    } }, ["⬇ Export Selected"]));
+    wrap.appendChild(exportCard);
+
+    /* ---- Import ---- */
+    var pendingImport = null;
+    var importCard = el("div", { class: "card" });
+    importCard.appendChild(el("h3", { text: "Import" }));
+    importCard.appendChild(el("p", { class: "muted",
+      text: "Choose a backup file. Data is merged with what’s already here; invalid entries are skipped." }));
+
+    var fileInput = el("input", { type: "file", accept: "application/json,.json", class: "file-input", "aria-label": "Choose backup file" });
+    importCard.appendChild(fileInput);
+    var summary = el("div", { class: "import-summary hidden", id: "importSummary" });
+    importCard.appendChild(summary);
+    var importBtn = el("button", { class: "btn btn-primary", type: "button", disabled: "disabled",
+      onclick: function () { applyImport(); } }, ["⬆ Import (Merge)"]);
+    importCard.appendChild(importBtn);
+    wrap.appendChild(importCard);
+
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files && fileInput.files[0];
+      pendingImport = null;
+      importBtn.disabled = true;
+      if (!file) { summary.classList.add("hidden"); return; }
+      var reader = new FileReader();
+      reader.onload = function () { handleImportText(String(reader.result)); };
+      reader.onerror = function () { showSummary([{ cls: "bad", text: "Could not read the file." }]); };
+      reader.readAsText(file);
+    });
+
+    function handleImportText(text) {
+      var parsed;
+      try { parsed = JSON.parse(text); }
+      catch (e) { showSummary([{ cls: "bad", text: "Not a valid JSON file." }]); return; }
+      if (!isPlainObject(parsed) || parsed.app !== BUNDLE_APP) {
+        showSummary([{ cls: "bad", text: "This isn’t a Golf Scoring backup file." }]); return;
+      }
+      if (parsed.schemaVersion !== BUNDLE_SCHEMA) {
+        showSummary([{ cls: "bad", text: "Unsupported backup version (" + parsed.schemaVersion + ")." }]); return;
+      }
+      var ds = isPlainObject(parsed.datasets) ? parsed.datasets : {};
+      var lines = [], toApply = {};
+
+      if ("roster" in ds) {
+        var r = validateRosterData(ds.roster);
+        if (!r.ok) lines.push({ cls: "bad", text: "Roster: skipped — " + r.errors.join("; ") });
+        else {
+          toApply.roster = r.value;
+          lines.push({ cls: r.value.length ? "ok" : "warn",
+            text: "Roster: " + r.value.length + (r.value.length === 1 ? " name" : " names") + (r.skipped.length ? ", " + r.skipped.length + " skipped" : "") });
+        }
+      }
+      if ("history" in ds) {
+        var h = validateHistoryData(ds.history);
+        if (!h.ok) lines.push({ cls: "bad", text: "History: skipped — " + h.errors.join("; ") });
+        else {
+          toApply.history = h.value;
+          lines.push({ cls: h.value.length ? "ok" : "warn",
+            text: "History: " + h.value.length + " valid" + (h.skipped.length ? ", " + h.skipped.length + " skipped" : ""),
+            detail: h.skipped.map(function (s) { return "round #" + (s.index + 1) + ": " + s.reason; }) });
+        }
+      }
+      if ("activeRound" in ds) {
+        var a = validateActiveRoundData(ds.activeRound);
+        if (a.ok) { toApply.activeRound = a.value; lines.push({ cls: "ok", text: "Active round: valid" }); }
+        else lines.push({ cls: "bad", text: "Active round: skipped — " + a.error });
+      }
+      if (!lines.length) lines.push({ cls: "bad", text: "No known datasets found in this file." });
+
+      var anything = (toApply.roster && toApply.roster.length) || (toApply.history && toApply.history.length) || !!toApply.activeRound;
+      showSummary(lines);
+      pendingImport = anything ? toApply : null;
+      importBtn.disabled = !anything;
+    }
+
+    function showSummary(lines) {
+      summary.innerHTML = "";
+      lines.forEach(function (ln) {
+        var icon = ln.cls === "ok" ? "✓ " : (ln.cls === "warn" ? "⚠ " : "✗ ");
+        summary.appendChild(el("div", { class: "summary-line " + ln.cls }, [icon + ln.text]));
+        if (ln.detail && ln.detail.length) {
+          var ul = el("ul", { class: "summary-detail" });
+          ln.detail.forEach(function (d) { ul.appendChild(el("li", { text: d })); });
+          summary.appendChild(ul);
+        }
+      });
+      summary.classList.remove("hidden");
+    }
+
+    function applyImport() {
+      if (!pendingImport) return;
+      var replacesActive = pendingImport.activeRound && getActive();
+      var msg = replacesActive
+        ? "Import this data? This will REPLACE your in-progress round and merge the rest."
+        : "Import this data? It will be merged with what’s already saved.";
+      if (!window.confirm(msg)) return;
+
+      if (pendingImport.roster) {
+        var merged = getRoster().slice(), seen = {};
+        merged.forEach(function (n) { seen[n.toLowerCase()] = true; });
+        pendingImport.roster.forEach(function (n) {
+          if (!seen[n.toLowerCase()]) { merged.push(n); seen[n.toLowerCase()] = true; }
+        });
+        save(KEYS.roster, merged);
+      }
+      if (pendingImport.history) {
+        var cur = getHistory().slice(), ids = {};
+        cur.forEach(function (e) { ids[e.id] = true; });
+        pendingImport.history.forEach(function (e) { if (!ids[e.id]) { cur.push(e); ids[e.id] = true; } });
+        cur.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+        save(KEYS.history, cur);
+      }
+      if (pendingImport.activeRound) save(KEYS.active, pendingImport.activeRound);
+
+      toast("Import complete.");
+      go("home");
+    }
+
+    app.appendChild(wrap);
+  };
 
   /* ---------------- header home button ---------------- */
   document.getElementById("headerHome").addEventListener("click", function () {

@@ -371,7 +371,43 @@ table.scorecard tr.leader td.total-col { background: var(--gold); color: #2a2200
   gap: 6px;
 }
 
-.section-links { display: flex; justify-content: center; margin-top: 12px; }
+.section-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+/* ===== Backup / Restore ===== */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--cream);
+  border: 1px solid var(--sand-dark);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.checkbox-row.disabled { opacity: 0.55; }
+.checkbox-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--turf);
+  flex: none;
+}
+.file-input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 2px dashed var(--turf);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.import-summary { margin: 4px 0 12px; }
+.summary-line { padding: 6px 0; font-weight: 600; }
+.summary-line.ok { color: var(--fairway); }
+.summary-line.warn { color: var(--gold-dark); }
+.summary-line.bad { color: var(--danger); }
+.summary-detail { margin: 0 0 8px 1.4em; color: #4a5c4d; font-size: 0.9rem; }
 
 /* ===== Toast ===== */
 .toast {

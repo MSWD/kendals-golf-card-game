@@ -28,8 +28,28 @@ stored client‑side in `localStorage`, and it works fully offline once loaded.
 - **History** — every completed round saved (scores, tiebreakers, winners), newest
   first, expandable scorecards, delete with confirmation, plus lifetime per‑player
   stats.
+- **Backup / Restore** — export your roster, history, and/or in‑progress round to a
+  single JSON file, and import it back (e.g. to move to a new device or recover after
+  clearing site data). Imports **merge** with what's already stored and every field is
+  validated, so a hand‑edited file can't corrupt the app — see below.
 - **Installable & offline** — manifest + service worker + icons; add to your home
   screen and it launches standalone.
+
+## Backup / Restore
+
+Reach it from **Home → Backup / Restore**.
+
+- **Export** — tick the datasets you want (roster / history / active round; empty ones
+  are disabled) and download one combined bundle:
+  `{ "app": "golf-scoring", "schemaVersion": 1, "exportedAt": …, "datasets": { … } }`.
+- **Import** — choose a bundle file. Each dataset is validated **independently**; the
+  screen shows what's valid and lists anything skipped with a reason. Importing then
+  **merges**: the roster is unioned (case‑insensitive), history is appended and
+  de‑duped by round `id`, and an in‑progress round is replaced (with a confirm).
+- **Safety** — the importer checks every field (player counts, score shapes, winners,
+  tiebreaker bounds, name characters) and **recomputes derived fields** (`totals`,
+  `groupKey`, `groupLabel`) instead of trusting the file, so malformed or edited data
+  is skipped rather than crashing the app. Everything stays on your device — no upload.
 
 ## Colour theme
 
@@ -50,6 +70,7 @@ public/                 ← everything that gets published (deployed as‑is)
   icons/                ← generated PWA icons (192, 512, maskable, apple‑touch)
   CNAME                 ← (add once, holds the custom domain — see below)
 scripts/gen-icons.js    ← regenerates the icons (no dependencies; run with node)
+prompts/                ← test-scenarios.md: catalog of verified behaviors (see Testing)
 .github/workflows/deploy.yml
 ```
 
@@ -69,6 +90,17 @@ cd public
 python3 -m http.server 8000
 # then open http://localhost:8000
 ```
+
+## Testing
+
+There is no committed test framework yet (the app is intentionally dependency‑free).
+Behaviors are verified by hand in a headless browser during development, and every
+scenario that's been checked is catalogued in
+[`prompts/test-scenarios.md`](prompts/test-scenarios.md) — game flow, tiebreakers,
+history, persistence, the security/CSP hardening, and the Backup/Restore round‑trip,
+merge, and malformed‑input handling. That file doubles as a ready‑made spec/prompt for
+building an automated suite later (it suggests `node:test` for the pure logic and
+Playwright for UI flows). Keep it updated as new behavior is added.
 
 ## Release / CI‑CD flow
 
