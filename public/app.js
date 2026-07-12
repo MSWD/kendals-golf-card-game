@@ -1,5 +1,5 @@
 /* ================================================================
- * Kendal's Golf Cards Scoring
+ * Golf, the Card Game Scoring
  * Vanilla JS PWA — no framework, no backend. State in localStorage.
  * The app never computes card scores; players type them in. It does
  * compute totals, standings, tiebreakers, dealer rotation and winners.
@@ -218,7 +218,7 @@
 
     wrap.appendChild(el("div", { class: "home-hero" }, [
       el("div", { class: "big-flag", text: "⛳" }),
-      el("h2", { text: "Golf Cards Scoring" }),
+      el("h2", { text: "Golf, the Card Game Scoring" }),
       el("p", { class: "muted", text: "9 hands · lowest total wins" })
     ]));
 
