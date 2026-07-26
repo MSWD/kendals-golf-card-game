@@ -16,6 +16,8 @@
 
 * { box-sizing: border-box; }
 
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -116,7 +118,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ===== Home ===== */
 .home-hero { text-align: center; padding: 8px 0 4px; }
-.home-hero .big-flag { font-size: 3rem; }
+.home-hero .hero-cards { height: 64px; width: auto; overflow: visible; display: inline-block; }
 
 /* ===== Player setup ===== */
 .player-list { list-style: none; margin: 0; padding: 0; }
@@ -244,6 +246,7 @@ input:focus { outline: none; border-color: var(--turf); }
   font-weight: 700;
   padding: 10px;
 }
+.lineup-cta { display: flex; justify-content: center; margin: 2px 0 12px; }
 .nav-btns { display: flex; gap: 12px; margin-top: 8px; }
 .nav-btns .btn { margin-top: 0; }
 
