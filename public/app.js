@@ -520,6 +520,83 @@
     go("scoring");
   }
 
+  /* ---------------- EDIT LINEUP (hole 1, before any scores) ---------------- */
+  // True only when the round hasn't really begun — hole 1, regular phase, and no
+  // scores entered anywhere. That's when reorder/re-deal is safe (no data loss).
+  function roundNotStarted(round) {
+    return round.phase === "scoring" && round.currentHole === 1 &&
+      round.scores.every(function (row) {
+        return row.every(function (v) { return v === null; });
+      });
+  }
+
+  var lineupState = null;
+
+  SCREENS.lineup = function (data) {
+    var round = getActive();
+    if (!round || !roundNotStarted(round)) { lineupState = null; go(round ? "scoring" : "home"); return; }
+    if (!lineupState || !data._keep) {
+      lineupState = { players: round.players.slice(), dealerIndex: round.dealerIndex };
+    }
+    data._keep = false;
+
+    var wrap = el("div");
+    wrap.appendChild(backLink("Back", function () { lineupState = null; go("scoring"); }));
+    wrap.appendChild(el("h2", { text: "Edit Lineup & Dealer" }));
+    wrap.appendChild(el("p", { class: "muted",
+      text: "Reorder the players and choose the starting dealer for this round. No scores are entered yet, so this is safe to change." }));
+
+    var listCard = el("div", { class: "card" });
+    var ul = el("ul", { class: "player-list" });
+    lineupState.players.forEach(function (name, idx) {
+      var isDealer = idx === lineupState.dealerIndex;
+      ul.appendChild(el("li", { class: "player-row" }, [
+        el("span", { class: "player-name", text: name }),
+        isDealer
+          ? el("span", { class: "dealer-badge", text: "Dealer" })
+          : el("button", { class: "set-dealer", type: "button",
+              onclick: function () { lineupState.dealerIndex = idx; rerenderLineup(); } }, ["Set dealer"]),
+        el("div", { class: "reorder-btns" }, [
+          el("button", { type: "button", title: "Move up",
+            onclick: function () { moveLineup(idx, -1); } }, ["▲"]),
+          el("button", { type: "button", title: "Move down",
+            onclick: function () { moveLineup(idx, 1); } }, ["▼"])
+        ])
+      ]));
+    });
+    listCard.appendChild(ul);
+    wrap.appendChild(listCard);
+
+    wrap.appendChild(el("button", { class: "btn btn-primary", type: "button",
+      onclick: applyLineup }, ["Done →"]));
+
+    app.appendChild(wrap);
+  };
+
+  function rerenderLineup() { go("lineup", { _keep: true }); }
+
+  function moveLineup(idx, dir) {
+    var arr = lineupState.players;
+    var j = idx + dir;
+    if (j < 0 || j >= arr.length) return;
+    var tmp = arr[idx]; arr[idx] = arr[j]; arr[j] = tmp;
+    if (lineupState.dealerIndex === idx) lineupState.dealerIndex = j;
+    else if (lineupState.dealerIndex === j) lineupState.dealerIndex = idx;
+    rerenderLineup();
+  }
+
+  function applyLineup() {
+    var round = getActive();
+    if (!round || !roundNotStarted(round)) { lineupState = null; go(round ? "scoring" : "home"); return; }
+    round.players = lineupState.players.slice();
+    round.dealerIndex = lineupState.dealerIndex;
+    // Scores were all empty; rebuild fresh null rows aligned to the new order.
+    round.scores = round.players.map(function () { return new Array(HOLES).fill(null); });
+    saveActive(round);
+    lineupState = null;
+    go("scoring");
+  }
+
   /* ---------------- SCORING ---------------- */
   var scorecardOpen = false;
 
@@ -540,6 +617,14 @@
         el("span", { class: "dealer-badge", text: round.players[round.dealerIndex] })
       ])
     ]));
+
+    // Before the round starts, allow reordering players / changing the dealer.
+    if (roundNotStarted(round)) {
+      wrap.appendChild(el("div", { id: "lineupCta", class: "lineup-cta" }, [
+        el("button", { class: "btn btn-ghost btn-sm", type: "button",
+          onclick: function () { go("lineup"); } }, ["⚙ Edit lineup & dealer"])
+      ]));
+    }
 
     // Score inputs for this hole
     var holeIdx = round.currentHole - 1;
@@ -635,6 +720,9 @@
     btn.disabled = !ready;
     var hint = document.getElementById("navHint");
     if (hint) hint.classList.toggle("hidden", thisHoleComplete);
+    // Once a score is typed, the round has "started" — hide the lineup editor.
+    var cta = document.getElementById("lineupCta");
+    if (cta) cta.classList.toggle("hidden", !roundNotStarted(round));
   }
 
   function nextHole(round) {

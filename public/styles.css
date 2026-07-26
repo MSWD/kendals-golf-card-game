@@ -244,6 +244,7 @@ input:focus { outline: none; border-color: var(--turf); }
   font-weight: 700;
   padding: 10px;
 }
+.lineup-cta { display: flex; justify-content: center; margin: 2px 0 12px; }
 .nav-btns { display: flex; gap: 12px; margin-top: 8px; }
 .nav-btns .btn { margin-top: 0; }
 
