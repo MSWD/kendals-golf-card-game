@@ -209,6 +209,20 @@
       ["← " + (label || "Back")]);
   }
 
+  // Build an <svg> referencing the shared #cardsMark sprite (defined in index.html)
+  // so the header and hero share one copy of the artwork. SVG needs createElementNS.
+  function cardsMarkSvg(cls) {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", cls);
+    svg.setAttribute("viewBox", "88 104 344 312");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS(NS, "use");
+    use.setAttribute("href", "#cardsMark");
+    svg.appendChild(use);
+    return svg;
+  }
+
   var SCREENS = {};
 
   /* ---------------- HOME ---------------- */
@@ -217,7 +231,7 @@
     var wrap = el("div");
 
     wrap.appendChild(el("div", { class: "home-hero" }, [
-      el("div", { class: "big-flag", text: "⛳" }),
+      cardsMarkSvg("hero-cards"),
       el("h2", { text: "Golf, the Card Game Scoring" }),
       el("p", { class: "muted", text: "9 hands · lowest total wins" })
     ]));
